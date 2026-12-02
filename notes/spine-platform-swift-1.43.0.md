@@ -1,0 +1,5 @@
+- the agents and skills write the task root as `<Tasks>`, the configurable root spine-toolkit defines in its task-settings convention, instead of a literal `Tasks/`; a lint keeps bare `Tasks/` paths out
+- `workspace-init` in path mode writes `- Tasks: /<path>` into the workspace config when the task root is not `Tasks`, so the toolkit looks where the folder was created; an existing `- Tasks:` line is kept
+- `swift-init` and `workspace-init` pass the directions answer to `spine-toolkit:setup`, which then does not ask it again
+- `swift-validator` gives a repository the task changed without reaching any package one `none` row in the Regression set instead of leaving it missing
+- works with spine-toolkit 2.56.0 and later, the release that defines `<Tasks>` and the directions answer

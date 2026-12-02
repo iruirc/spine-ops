@@ -1,0 +1,3 @@
+- the agents and `kotlin-setup` write the task root as `<Tasks>`, the configurable root spine-toolkit defines in its task-settings convention, instead of a literal `Tasks/`; a lint keeps bare `Tasks/` paths out
+- `kotlin-ui-validator`, `kotlin-server-validator` and `kotlin-jvm-validator` give a repository the task changed without reaching any module one `none` row in the Regression set instead of leaving it missing
+- works with spine-toolkit 2.56.0 and later, the release that defines `<Tasks>`
