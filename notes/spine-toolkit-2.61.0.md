@@ -1,0 +1,5 @@
+- **A large module can be checked by its parts.** A project declares in `## TestScopes` of its config the modules whose phases run only the tests of the parts they edit: a part is the first folder below a declared path, and a row may name test sets that run every time. The rungs apply to parts as they do to modules, a file outside every part runs the module whole, and Validation still runs a declared module whole. A run of parts writes no `ran:` line, so Validation never carries it. Review flags a declared module run whole when every file mapped to a part.
+- **`resolve-settings.sh json` prints `test_scopes`.** A line of `## TestScopes` it cannot take stops it with exit 2 and names the line; without the block nothing changes. Plan, the implementing stage and Review receive the declaration, and EPIC forwards it to its steps.
+- **A platform says how a part runs.** The section is `## Module parts` of its `test-frameworks`. Without it a declared module still runs whole.
+- **The old `Plan.md` icons are no longer read.** Every project has migrated; `plan-icons.sh` stays for one that comes back with old files.
+- No vendored file changed.

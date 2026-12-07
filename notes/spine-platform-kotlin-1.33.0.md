@@ -1,0 +1,3 @@
+- `test-frameworks` gains `## Module parts`: a part of a module becomes a Gradle filter, `com/example/engine/io` → `--tests 'com.example.engine.io.*'`, each filtered task carries its own `--tests`, and the names listed to run every time are Gradle tasks run with no filter
+- a filter goes on a task only when that task has tests of the part, so `--tests` never matches nothing; the guard is not `filter { isFailOnNoMatchingTests = false }`
+- works with spine-toolkit 2.61.0 and later, the release that reads `## TestScopes` and checks a declared module by its parts
