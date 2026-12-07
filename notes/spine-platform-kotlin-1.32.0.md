@@ -1,0 +1,3 @@
+- `kotlin-ui-validator`, `kotlin-server-validator` and `kotlin-jvm-validator` leave out of the regression set a changed file that no build reads, by spine-toolkit's rule in `phase-verification`, and name it in `## Scope` with the line `No build reads: <files> — <how checked>`
+- a regression set with no module runs no step: no build, no test, no driving the app; every changed repository gets a `none` row and the status is PASSED
+- works with spine-toolkit 2.56.0 and later; spine-toolkit 2.60.0 is the release that states the rule in core
