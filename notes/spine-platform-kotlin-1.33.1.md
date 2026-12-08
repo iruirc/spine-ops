@@ -1,0 +1,2 @@
+- `test-frameworks` `## Module parts`: a part's filter comes from its package line, the tasks that take `--tests` are named, and instrumented tests always run whole
+- works with spine-toolkit 2.61.0 and later
