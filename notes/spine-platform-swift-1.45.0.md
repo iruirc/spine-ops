@@ -1,0 +1,6 @@
+- **`workspace-init` lays out the `Work` task root.** `tasks.path: ./Work` selects it, and the dialog writes it by default. Mode `sibling` makes `<root>/Work` a task repository with the tasks under `Work/tasks`; mode `symlink` makes `Work` a link to an existing one. `spine-toolkit:setup`, reached through `swift-init --work`, writes `- Work: /Work` or `- Work: /Work -> <target>` into `## Paths` and `/Work` into `.gitignore`, so the link stays out of git.
+- **A resumed run stops before it makes the task repository when setup has not declared `Work`** (`error_work_line_missing`, exit 4), so the repository is never committed into the meta repo.
+- **A `Docs` symlink is declared** as `- Link: /Docs -> <target>` in `## Paths`, and `workspace-docs-regen` lists `/Docs` in `.gitignore`.
+- `workspace-docs-regen` shows a `Work` task root in the `.code-workspace`.
+- An old `workspace.yml` with `tasks.path: ./Tasks`, or with no `tasks:` block, keeps the old layout unchanged.
+- Works with spine-toolkit 2.66.0 and later.
