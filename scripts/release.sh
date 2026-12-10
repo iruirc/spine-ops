@@ -159,7 +159,8 @@ fi
 # A green full run stamps the tree it ran on, and a green `verified` run stamps
 # `<tree> via <base>`, the base a tree stamped before it. The guards left every checkout
 # clean on main, so HEAD's tree is the tree before the release: when it was
-# stamped, only the tests that name the files the release rewrites are left.
+# stamped, only the tests that name the files the release rewrites, and the tests marked
+# '# changed: always', are left.
 # Decided here, before staging changes the tree.
 
 PATHS=""      # lines: name<TAB>touched|full

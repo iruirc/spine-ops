@@ -33,8 +33,8 @@ release needs, the toolkit floor in a platform and the like, before that `all`, 
 the full suite again.
 
 A green `all` records the tree it ran on in `.git/spine-verified-trees`; releasing that tree then
-runs only the tests that name the files the release rewrites, so a release right after a plan does
-not run the full suite again.
+runs only the tests that name the files the release rewrites and the tests marked
+`# changed: always`, so a release right after a plan does not run the full suite again.
 
 After a green `all`, check every fix on the branch with `scripts/test-foundation.sh verified`
 instead of `touched`. It runs what `changed` would run for everything that differs from the newest
@@ -52,11 +52,12 @@ A fix after any review is a `touched` run before a green full suite and a `verif
 even where the skill that runs the plan, or the prompt it gives a fixer, says to run the whole suite.
 The full suite runs again only after a fix to something the full suite itself found.
 
-`SPINE_TEST_JOBS` sets how many test files run at once. Unset, the files run one at a time. With a number
-above 1 and GNU `parallel` on `PATH`, that many files run at once and the tests inside a file keep their
-order; without `parallel` the run warns and goes one at a time, and `0` or a word is an error. Set it in
-`~/.zshrc` to keep it, or prefix one command to change one run: `SPINE_TEST_JOBS=1 scripts/test-foundation.sh all`.
-Turn it on in a repository after a parallel `all` there went green.
+`SPINE_TEST_JOBS` sets how many test files run at once. Unset, the files run one at a time. With a
+number above 1 and GNU `parallel` on `PATH`, that many files run at once and the tests inside a file
+keep their order; without `parallel` the run warns and goes one at a time, and `0` or a word is an
+error. Set it in `~/.zshrc` to keep it, or prefix one command to change one run:
+`SPINE_TEST_JOBS=1 scripts/test-foundation.sh all`. Turn it on once a parallel `all` went green in
+each repository you run.
 
 While iterating on one file, `bats <file>` is enough.
 
