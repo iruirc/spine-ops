@@ -91,6 +91,7 @@ while IFS= read -r n; do
   while IFS=$'\t' read -r key envs; do
     v=""; src=unset
     for e in $envs; do
+      case "$e" in ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;; esac
       if [ -n "${!e:-}" ]; then v="${!e}"; src=env; break; fi
     done
     if [ "$src" = unset ]; then
@@ -101,7 +102,7 @@ while IFS= read -r n; do
       fi
     fi
     [ "$src" = unset ] && v=-
-    printf '  %-14s %s\n' "$key" "$v ($src)"
+    printf '    %-14s %s\n' "$key" "$v ($src)"
     if [ "$key" = jobs ] && [ "$src" != default ]; then
       case "$v" in ''|*[!0-9]*) ;; *) if [ "$v" -gt 1 ]; then local_on=1; fi ;; esac
     fi
