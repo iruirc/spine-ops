@@ -63,4 +63,8 @@ if command -v parallel >/dev/null 2>&1; then state=ok; else state=missing; fi
 printf '  %-26s %s\n' parallel "$state"
 [ "$state" = ok ] || note "  install: brew install parallel"
 printf '  %-26s %s\n' SPINE_TEST_JOBS "${SPINE_TEST_JOBS:-unset}"
+# Installed but never asked for, the suites still run one file at a time, and nothing else says so.
+if [ "$state" = ok ] && [ -z "${SPINE_TEST_JOBS:-}" ]; then
+  note "  turn on: add 'export SPINE_TEST_JOBS=<files at once>' to ~/.zshrc (see README, New machine)"
+fi
 exit 0

@@ -99,6 +99,22 @@ ln -s spine-ops/WORKSPACE.md AGENTS.md
 `scripts/status.sh` says under `workspace:` whether they are there, one row each, `CLAUDE.md`
 (`ok`, `missing`, `no import`) and `AGENTS.md` (`ok`, `missing`, `not a link`).
 
+Then let the foundation suites run test files in parallel. `scripts/test-foundation.sh` runs one
+file at a time unless `SPINE_TEST_JOBS` names how many to run at once, and it needs GNU `parallel`
+for that:
+
+```
+brew install parallel
+echo 'export SPINE_TEST_JOBS=8' >> ~/.zshrc
+```
+
+Pick the number for the machine. On 14 cores the toolkit's `all` went from about 21 minutes to under
+4 at 14, with only about half the cores busy, so a value below the core count is likely to cost
+little and leaves room for everything else; 14 is the only value measured. `1` turns it off for one
+run: `SPINE_TEST_JOBS=1 scripts/test-foundation.sh all`. `scripts/status.sh` shows both under
+`workspace:`, `parallel` and `SPINE_TEST_JOBS`, and says when `parallel` is there but the variable
+is not set.
+
 ## Commands
 
 Every command takes `-h`. The two read-only ones take nothing else.
