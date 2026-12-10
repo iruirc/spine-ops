@@ -58,13 +58,33 @@ else state="not a link"
 fi
 printf '  %-26s %s\n' AGENTS.md "$state"
 [ "$state" = ok ] || note "  fix, from the folder above the checkouts: ln -s $(basename -- "$OPS_ROOT")/WORKSPACE.md AGENTS.md"
-# The test suites run files in parallel when SPINE_TEST_JOBS asks for it and GNU parallel is there.
+# The test suites run files in parallel when a jobs setting asks for it and GNU parallel is there.
 if command -v parallel >/dev/null 2>&1; then state=ok; else state=missing; fi
 printf '  %-26s %s\n' parallel "$state"
 [ "$state" = ok ] || note "  install: brew install parallel"
-printf '  %-26s %s\n' SPINE_TEST_JOBS "${SPINE_TEST_JOBS:-unset}"
+# jobs for one repository comes from its settings.local.conf, else settings.conf. Read with grep and
+# sed, never sourced; the last jobs= line counts and comment lines never match.
+jobs_in() {
+  [ -f "$1" ] || return 1
+  grep -E '^[[:space:]]*jobs[[:space:]]*=' "$1" | tail -n 1 \
+    | sed -e 's/^[^=]*=[[:space:]]*//' -e 's/[[:space:]]*$//'
+}
+local_on=0
+while IFS= read -r n; do
+  d="$(checkout_path "$n")"
+  [ -f "$d/tests/foundation/settings.conf" ] || continue
+  if v="$(jobs_in "$d/tests/foundation/settings.local.conf")" && [ -n "$v" ]; then
+    printf '  %-26s %s\n' "jobs $n" "$v (local)"
+    case "$v" in ''|*[!0-9]*) ;; *) if [ "$v" -gt 1 ]; then local_on=1; fi ;; esac
+  else
+    printf '  %-26s %s\n' "jobs $n" "$(jobs_in "$d/tests/foundation/settings.conf") (default)"
+  fi
+done < <(plugin_names)
+if [ -n "${SPINE_TEST_JOBS:-}" ]; then
+  printf '  %-26s %s\n' SPINE_TEST_JOBS "$SPINE_TEST_JOBS (overrides)"
+fi
 # Installed but never asked for, the suites still run one file at a time, and nothing else says so.
-if [ "$state" = ok ] && [ -z "${SPINE_TEST_JOBS:-}" ]; then
-  note "  turn on: add 'export SPINE_TEST_JOBS=<files at once>' to ~/.zshrc (see README, New machine)"
+if [ "$state" = ok ] && [ "$local_on" = 0 ]; then
+  note "  turn on: put jobs=<N> in tests/foundation/settings.local.conf of each plugin (see README, New machine)"
 fi
 exit 0
