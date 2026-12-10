@@ -61,6 +61,10 @@ and GNU `parallel` on `PATH`, that many files run at once and the tests inside a
 order; without `parallel` the run warns and goes one at a time, and `0` or a word is an error. Turn
 it on once a parallel `all` went green in each repository you run.
 
+Whatever `jobs` is, the runner starts the longest files first, by the times past runs recorded in
+`.git/spine-test-times`, so a parallel run does not end on a long file that started late. Files with
+no recorded time go first; deleting that file resets the order.
+
 While iterating on one file, `bats <file>` is enough.
 
 ## Waiting for a long run
