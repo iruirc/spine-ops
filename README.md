@@ -107,7 +107,7 @@ of each plugin checkout, which git ignores. From `spine/`:
 ```
 brew install parallel
 for r in spine-toolkit spine-platform-swift spine-platform-kotlin; do
-  echo 'jobs=8' > $r/tests/foundation/settings.local.conf
+  echo 'jobs=8' > "$r/tests/foundation/settings.local.conf"
 done
 ```
 

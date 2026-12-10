@@ -77,7 +77,8 @@ while IFS= read -r n; do
     printf '  %-26s %s\n' "jobs $n" "$v (local)"
     case "$v" in ''|*[!0-9]*) ;; *) if [ "$v" -gt 1 ]; then local_on=1; fi ;; esac
   else
-    printf '  %-26s %s\n' "jobs $n" "$(jobs_in "$d/tests/foundation/settings.conf") (default)"
+    v="$(jobs_in "$d/tests/foundation/settings.conf" || true)"
+    printf '  %-26s %s\n' "jobs $n" "${v:-1} (default)"
   fi
 done < <(plugin_names)
 if [ -n "${SPINE_TEST_JOBS:-}" ]; then
