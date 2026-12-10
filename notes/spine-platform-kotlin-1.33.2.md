@@ -1,0 +1,4 @@
+- **Development only; nothing a project using the plugin sees changes.**
+- **`scripts/test-foundation.sh` is re-vendored from spine-toolkit 2.68.0.** It runs test files in parallel when `jobs` is above 1 and GNU `parallel` is on `PATH`, always runs the tests marked `# changed: always`, and starts the longest files first by the times recorded in `.git/spine-test-times`.
+- **`dev.conf` and `dev.local.conf` at the plugin root** hold the development settings: `jobs`, `toolkit_core` (the `spine-toolkit` checkout the tests read; environment `SPINE_TOOLKIT_CORE`), and `java_home` and `android_home` for `scripts/compile-snippets.sh`. `dev.conf` is committed with `jobs=1`; `dev.local.conf` is git-ignored; an environment variable beats both for one run. Read through `scripts/lib/dev-conf.sh`, forked from spine-toolkit. An absolute `toolkit_core` is decided on the value alone, and `~` is not expanded.
+- The README has a "Development settings" section.
