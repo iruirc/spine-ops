@@ -62,30 +62,53 @@ printf '  %-26s %s\n' AGENTS.md "$state"
 if command -v parallel >/dev/null 2>&1; then state=ok; else state=missing; fi
 printf '  %-26s %s\n' parallel "$state"
 [ "$state" = ok ] || note "  install: brew install parallel"
-# jobs for one repository comes from its settings.local.conf, else settings.conf. Read with grep and
-# sed, never sourced; the last jobs= line counts and comment lines never match.
-jobs_in() {
-  [ -f "$1" ] || return 1
-  grep -E '^[[:space:]]*jobs[[:space:]]*=' "$1" | tail -n 1 \
-    | sed -e 's/^[^=]*=[[:space:]]*//' -e 's/[[:space:]]*$//'
+# The development settings of each plugin: dev.local.conf beside dev.conf at the plugin root, and the
+# environment above both. Read with grep and sed, never sourced: a comment line never matches, blanks
+# around the key and the value are trimmed, the last line of a key wins, and an empty value is unset.
+conf_value() {
+  [ -f "$1" ] || return 0
+  grep -E "^[[:space:]]*$2[[:space:]]*=" "$1" | tail -n 1 \
+    | sed -e 's/^[^=]*=[[:space:]]*//' -e 's/[[:space:]]*$//' || true
+}
+# The keys dev.conf declares, one per line with its environment variables: a block (lines up to a
+# blank one) holding a "# env: VAR [VAR]" line and a "key=..." or "# key=..." line.
+declared_keys() {
+  awk '
+    function flush() { if (key != "" && envs != "") print key "\t" envs; key = ""; envs = "" }
+    /^[[:space:]]*$/ { flush(); next }
+    /^#[[:space:]]*env:/ { e = $0; sub(/^#[[:space:]]*env:[[:space:]]*/, "", e); sub(/[[:space:]]*$/, "", e); envs = e; next }
+    /^#?[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=/ {
+      k = $0; sub(/^#?[[:space:]]*/, "", k); sub(/[[:space:]]*=.*$/, "", k); key = k
+    }
+    END { flush() }
+  ' "$1"
 }
 local_on=0
 while IFS= read -r n; do
   d="$(checkout_path "$n")"
-  [ -f "$d/tests/foundation/settings.conf" ] || continue
-  if v="$(jobs_in "$d/tests/foundation/settings.local.conf")" && [ -n "$v" ]; then
-    printf '  %-26s %s\n' "jobs $n" "$v (local)"
-    case "$v" in ''|*[!0-9]*) ;; *) if [ "$v" -gt 1 ]; then local_on=1; fi ;; esac
-  else
-    v="$(jobs_in "$d/tests/foundation/settings.conf" || true)"
-    printf '  %-26s %s\n' "jobs $n" "${v:-1} (default)"
-  fi
+  [ -f "$d/dev.conf" ] || continue
+  printf '  %s\n' "dev $n"
+  while IFS=$'\t' read -r key envs; do
+    v=""; src=unset
+    for e in $envs; do
+      if [ -n "${!e:-}" ]; then v="${!e}"; src=env; break; fi
+    done
+    if [ "$src" = unset ]; then
+      v="$(conf_value "$d/dev.local.conf" "$key")"
+      if [ -n "$v" ]; then src=local; else
+        v="$(conf_value "$d/dev.conf" "$key")"
+        if [ -n "$v" ]; then src=default; fi
+      fi
+    fi
+    [ "$src" = unset ] && v=-
+    printf '  %-14s %s\n' "$key" "$v ($src)"
+    if [ "$key" = jobs ] && [ "$src" != default ]; then
+      case "$v" in ''|*[!0-9]*) ;; *) if [ "$v" -gt 1 ]; then local_on=1; fi ;; esac
+    fi
+  done < <(declared_keys "$d/dev.conf")
 done < <(plugin_names)
-if [ -n "${SPINE_TEST_JOBS:-}" ]; then
-  printf '  %-26s %s\n' SPINE_TEST_JOBS "$SPINE_TEST_JOBS (overrides)"
-fi
 # Installed but never asked for, the suites still run one file at a time, and nothing else says so.
 if [ "$state" = ok ] && [ "$local_on" = 0 ]; then
-  note "  turn on: put jobs=<N> in tests/foundation/settings.local.conf of each plugin (see README, New machine)"
+  note "  turn on: put jobs=<N> in dev.local.conf of each plugin (see README, New machine)"
 fi
 exit 0

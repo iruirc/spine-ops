@@ -52,10 +52,10 @@ A fix after any review is a `touched` run before a green full suite and a `verif
 even where the skill that runs the plan, or the prompt it gives a fixer, says to run the whole suite.
 The full suite runs again only after a fix to something the full suite itself found.
 
-How many test files run at once is the `jobs` setting. Each repository commits
-`tests/foundation/settings.conf` with `jobs=1`, so the files run one at a time. To change it on this
-machine, put `jobs=<N>` in `tests/foundation/settings.local.conf` of that repository; git ignores
-that file. A prefix on one command changes one run and beats both files:
+How many test files run at once is the `jobs` setting. Each repository commits `dev.conf` at its
+root with `jobs=1`, so the files run one at a time. To change it on this machine, put `jobs=<N>` in
+`dev.local.conf` at the root of that repository; git ignores that file. A prefix on one command
+changes one run and beats both files:
 `SPINE_TEST_JOBS=1 scripts/test-foundation.sh all` turns it off for that run. With a number above 1
 and GNU `parallel` on `PATH`, that many files run at once and the tests inside a file keep their
 order; without `parallel` the run warns and goes one at a time, and `0` or a word is an error. Turn

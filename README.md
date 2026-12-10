@@ -100,25 +100,33 @@ ln -s spine-ops/WORKSPACE.md AGENTS.md
 (`ok`, `missing`, `no import`) and `AGENTS.md` (`ok`, `missing`, `not a link`).
 
 Then let the foundation suites run test files in parallel. `scripts/test-foundation.sh` runs one
-file at a time, the `jobs=1` that each plugin commits in `tests/foundation/settings.conf`, and it
-needs GNU `parallel` to run more. Say how many on this machine in `tests/foundation/settings.local.conf`
-of each plugin checkout, which git ignores. From `spine/`:
+file at a time, the `jobs=1` that each plugin commits in `dev.conf` at its root, and it needs GNU
+`parallel` to run more. Say how many on this machine in `dev.local.conf` at the root of each plugin
+checkout, which git ignores. From `spine/`:
 
 ```
 brew install parallel
 for r in spine-toolkit spine-platform-swift spine-platform-kotlin; do
-  echo 'jobs=8' > "$r/tests/foundation/settings.local.conf"
+  echo 'jobs=8' > "$r/dev.local.conf"
 done
 ```
 
 Pick the number for the machine. On 14 cores the toolkit's `all` went from about 21 minutes to under
 4 at 14, with only about half the cores busy, so a value below the core count is likely to cost
-little and leaves room for everything else; 14 is the only value measured. The resolution is
-`SPINE_TEST_JOBS` for one run, then `settings.local.conf`, then `settings.conf`, then 1; `1` turns it
-off for one run: `SPINE_TEST_JOBS=1 scripts/test-foundation.sh all`. `scripts/status.sh` shows
-`parallel` and one `jobs` row per plugin under `workspace:`, each `local` or `default`, a
-`SPINE_TEST_JOBS` row when the variable is set, and says when `parallel` is there but no plugin has a
-local `jobs` above 1.
+little and leaves room for everything else; 14 is the only value measured. The resolution is the
+environment variable for one run (`SPINE_TEST_JOBS` for `jobs`), then `dev.local.conf`, then
+`dev.conf`, then the script's own default; `1` turns it off for one run:
+`SPINE_TEST_JOBS=1 scripts/test-foundation.sh all`.
+
+Kotlin has two more keys for this machine. When the JDK or the Android SDK is not where
+`scripts/compile-snippets.sh` looks, add `java_home=/path/to/openjdk` or
+`android_home=/path/to/android-sdk` to `spine-platform-kotlin/dev.local.conf`; `dev.conf` there
+lists each key with the variables that override it.
+
+`scripts/status.sh` shows `parallel` under `workspace:`, then a `dev` block for each plugin with one
+row for each key its `dev.conf` declares: the value and where it came from, `env`, `local`,
+`default` or `unset`. It says when `parallel` is there but no plugin has a `jobs` above 1 that
+someone asked for.
 
 ## Commands
 
