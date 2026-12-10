@@ -18,13 +18,14 @@ with no files. That is a task's commit and a round of fixes after a task review.
 runs the tests that name what the commit holds: the files that differ from HEAD and the untracked
 ones, with no sweeps and no branch base. A changed test file runs itself, a changed helper runs the
 tests that load it, a changed file under `skills/` runs the tests that name its skill, and a changed
-fixture runs all of `lib/`. In a platform it also always runs the
-tests that read the `spine-toolkit` checkout beside.
+fixture runs all of `lib/`. It also runs the tests marked `# changed: always`, the cheap checks that
+walk whole directories, so that an edit which names none of them does not skip them. In a platform it
+also always runs the tests that read the `spine-toolkit` checkout beside.
 
 Outside a plan, before a commit, run `scripts/test-foundation.sh changed`. It runs the tests that
-name what the branch touched. In `spine-toolkit` and `spine-platform-kotlin`, `changed --list` prints
-the choice without running it. In `spine-platform-swift` it follows the map in
-`tests/foundation/README.md` and has no `--list`.
+name what the branch touched, and the ones marked `# changed: always`. In `spine-toolkit` and
+`spine-platform-kotlin`, `changed --list` prints the choice without running it. In
+`spine-platform-swift` it follows the map in `tests/foundation/README.md` and has no `--list`.
 
 Run the full suite, `scripts/test-foundation.sh all`, once, at the end of a plan: in each repository
 the plan touched, before the final review of the branch. Do not run it per task. Commit what a
@@ -50,6 +51,12 @@ has no tree from this plan to start from.
 A fix after any review is a `touched` run before a green full suite and a `verified` run after it,
 even where the skill that runs the plan, or the prompt it gives a fixer, says to run the whole suite.
 The full suite runs again only after a fix to something the full suite itself found.
+
+`SPINE_TEST_JOBS` sets how many test files run at once. Unset, the files run one at a time. With a number
+above 1 and GNU `parallel` on `PATH`, that many files run at once and the tests inside a file keep their
+order; without `parallel` the run warns and goes one at a time, and `0` or a word is an error. Set it in
+`~/.zshrc` to keep it, or prefix one command to change one run: `SPINE_TEST_JOBS=1 scripts/test-foundation.sh all`.
+Turn it on in a repository after a parallel `all` there went green.
 
 While iterating on one file, `bats <file>` is enough.
 

@@ -58,4 +58,9 @@ else state="not a link"
 fi
 printf '  %-26s %s\n' AGENTS.md "$state"
 [ "$state" = ok ] || note "  fix, from the folder above the checkouts: ln -s $(basename -- "$OPS_ROOT")/WORKSPACE.md AGENTS.md"
+# The test suites run files in parallel when SPINE_TEST_JOBS asks for it and GNU parallel is there.
+if command -v parallel >/dev/null 2>&1; then state=ok; else state=missing; fi
+printf '  %-26s %s\n' parallel "$state"
+[ "$state" = ok ] || note "  install: brew install parallel"
+printf '  %-26s %s\n' SPINE_TEST_JOBS "${SPINE_TEST_JOBS:-unset}"
 exit 0
