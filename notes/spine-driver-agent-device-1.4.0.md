@@ -1,0 +1,4 @@
+- `.mcp.json` runs `agent-device@0.22.4`; the pin stays exact, because 0.22 changed tool arguments within a minor line: `responseLevel` and the `target` wrapper are gone from calls
+- the iOS simulator declares `multi_device`: two simulators driven at once through separate sessions passed on 0.22.4, and the other rows that set this driver apart there (`drag`, `gesture`, `video`, `reset_state`, `push`, `biometrics`, `performance`) were re-checked on it
+- Procedure: a `session` on every command when several devices are open, every session closed at the end, the response level set on the server process, and what to do on `target_covered`
+- 0.22.4 fixes `press` with `settle` at the `digest` level, which on 0.21.23 returned a schema error after a press that did happen
