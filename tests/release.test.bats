@@ -44,7 +44,8 @@ SH
   "plugins": [
     {
       "name": "core",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "source": { "source": "github", "repo": "example/core", "ref": "1.0.0" }
     }
   ]
 }
@@ -88,7 +89,7 @@ add_edge() {
   chmod +x "$W/edge/verify.sh" "$W/edge/touched.sh"
   commit_all "$W/edge"; git -C "$W/edge" tag 1.0.0
 
-  jq '.plugins += [{"name": "edge", "version": "1.0.0"}]' "$W/market/.claude-plugin/marketplace.json" > "$W/mp.json"
+  jq '.plugins += [{"name": "edge", "version": "1.0.0", "source": {"source": "github", "repo": "example/edge", "ref": "1.0.0"}}]' "$W/market/.claude-plugin/marketplace.json" > "$W/mp.json"
   mv "$W/mp.json" "$W/market/.claude-plugin/marketplace.json"
   commit_all "$W/market"
 
@@ -98,6 +99,27 @@ add_edge() {
   echo "- the edge change" > "$W/ops/notes/edge-1.1.0.md"
   commit_all "$W/ops"
   "$W/ops/leak-guard/install-hooks.sh" >/dev/null
+}
+
+# The Codex catalogue, laid out as the real one: core's source on its own lines.
+add_codex_catalog() {
+  mkdir -p "$W/market/.agents/plugins"
+  cat > "$W/market/.agents/plugins/marketplace.json" <<'JSON'
+{
+  "name": "test",
+  "plugins": [
+    {
+      "name": "core",
+      "source": {
+        "source": "url",
+        "url": "https://example.invalid/core.git",
+        "ref": "1.0.0"
+      }
+    }
+  ]
+}
+JSON
+  commit_all "$W/market"
 }
 
 give_origins() {
@@ -123,6 +145,7 @@ give_origins() {
   printf '{\n  "name": "core",\n  "version": "1.0.0"\n}\n' > "$W/core/.codex-plugin/plugin.json"
   printf '#!/usr/bin/env bash\n[ "$(jq -r .version .codex-plugin/plugin.json)" = "$(jq -r .version .claude-plugin/plugin.json)" ]\n' > "$W/core/verify.sh"
   commit_all "$W/core"
+  add_codex_catalog
 
   run "$W/ops/scripts/release.sh" core=minor
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -299,4 +322,55 @@ give_origins() {
   [ ! -e "$W/edge-touched-args" ]
   [[ "$output" == *"edge: no full or verified run of tree "* ]] || { echo "$output"; return 1; }
   git -C "$W/edge" rev-parse -q --verify refs/tags/1.1.0
+}
+
+@test "a release points the Claude catalogue at the new tag" {
+  run "$W/ops/scripts/release.sh" core=minor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(jq -r '.plugins[] | select(.name=="core") | .source.ref' "$W/market/.claude-plugin/marketplace.json")" = "1.1.0" ]
+  [ -z "$(git -C "$W/market" status --porcelain)" ]
+}
+
+@test "a plugin that ships to Codex has its Codex catalogue ref moved in the same release commit" {
+  mkdir -p "$W/core/.codex-plugin"
+  printf '{\n  "name": "core",\n  "version": "1.0.0"\n}\n' > "$W/core/.codex-plugin/plugin.json"
+  commit_all "$W/core"; add_codex_catalog
+
+  run "$W/ops/scripts/release.sh" core=minor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(jq -r '.plugins[0].source.ref' "$W/market/.agents/plugins/marketplace.json")" = "1.1.0" ]
+  git -C "$W/market" show --format= --name-only 1.1.0 | grep -qx '.agents/plugins/marketplace.json'
+  [ -z "$(git -C "$W/market" status --porcelain)" ]
+}
+
+@test "a plugin without a Codex manifest leaves the Codex catalogue alone" {
+  add_codex_catalog
+
+  run "$W/ops/scripts/release.sh" core=minor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(jq -r '.plugins[0].source.ref' "$W/market/.agents/plugins/marketplace.json")" = "1.0.0" ]
+}
+
+@test "a catalogue entry without a ref stops the release and reverts every edit" {
+  jq '.plugins[0].source |= del(.ref)' "$W/market/.claude-plugin/marketplace.json" > "$W/mp.json"
+  mv "$W/mp.json" "$W/market/.claude-plugin/marketplace.json"; commit_all "$W/market"
+
+  run "$W/ops/scripts/release.sh" core=minor
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"reverted"* ]] || { echo "$output"; return 1; }
+  [ -z "$(git -C "$W/core" status --porcelain)" ]
+  [ -z "$(git -C "$W/market" status --porcelain)" ]
+  run git -C "$W/core" rev-parse -q --verify refs/tags/1.1.0
+  [ "$status" -ne 0 ]
+}
+
+@test "two plugins in one release each get their own ref" {
+  add_edge
+  echo "- the edge fix" > "$W/ops/notes/edge-1.0.1.md"; commit_all "$W/ops"
+
+  run "$W/ops/scripts/release.sh" core=minor edge=patch
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  mp="$W/market/.claude-plugin/marketplace.json"
+  [ "$(jq -r '.plugins[] | select(.name=="core") | .source.ref' "$mp")" = "1.1.0" ]
+  [ "$(jq -r '.plugins[] | select(.name=="edge") | .source.ref' "$mp")" = "1.0.1" ]
 }

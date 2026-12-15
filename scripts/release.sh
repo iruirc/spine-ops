@@ -9,9 +9,9 @@
 #
 # The marketplace is never optional: any plugin bump rewrites its Claude
 # listing, so it is released alongside, at the highest increment of the release
-# unless told otherwise with marketplace=<kind|version>. The Codex catalogue is
-# Git-backed and carries no copied versions, so it is validated by check.sh but
-# never rewritten by a release.
+# unless told otherwise with marketplace=<kind|version>. Both catalogues install
+# each plugin from its release tag, so a release moves the source ref in both —
+# in the Codex one only for plugins that ship a Codex manifest.
 . "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
 . "$OPS_ROOT/leak-guard/roster.sh"
 
@@ -221,9 +221,17 @@ while IFS=$'\t' read -r name dir from to kind n; do
   note "$name: $from -> $to"
 done <<<"$PLAN"
 stage "$mp" .claude-plugin/marketplace.json
+CODEX_STAGED=0
 while IFS=$'\t' read -r name dir from to kind n; do
   [ -n "$name" ] || continue
   "$OPS_ROOT/scripts/set-version.py" "$(manifest)" "$to" --plugin "$name" || abort "marketplace: could not list $name at $to"
+  "$OPS_ROOT/scripts/set-version.py" "$(manifest)" "$to" --ref "$name" || abort "marketplace: could not point $name at $to"
+  if [ -f "$dir/.codex-plugin/plugin.json" ]; then
+    if [ "$CODEX_STAGED" -eq 0 ]; then stage "$mp" .agents/plugins/marketplace.json; CODEX_STAGED=1; fi
+    "$OPS_ROOT/scripts/set-version.py" "$(codex_manifest)" "$to" --ref "$name" \
+      || abort "marketplace: could not point $name at $to in the Codex catalogue"
+  fi
+  note "marketplace: $name source -> $to"
 done <<<"$PLAN"
 "$OPS_ROOT/scripts/set-version.py" "$(manifest)" "$mp_to" || abort "marketplace: could not set $mp_to"
 note "marketplace: $mp_cur -> $mp_to"
@@ -291,6 +299,7 @@ while IFS=$'\t' read -r name dir from to kind n; do
 - $name $from -> $to"
 done <<<"$PLAN"
 git -C "$mp" add .claude-plugin/marketplace.json
+[ "$CODEX_STAGED" -eq 0 ] || git -C "$mp" add .agents/plugins/marketplace.json
 git -C "$mp" commit --quiet -F - <<COMMIT
 chore: release $mp_to
 

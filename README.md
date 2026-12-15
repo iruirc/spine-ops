@@ -202,8 +202,9 @@ scripts/release.sh minor --dry-run              the plan, the guards, and nothin
 
 The marketplace is never released alone and never skipped: any plugin bump rewrites its Claude
 listing, so it goes along at the highest increment of the release unless
-`marketplace=<kind|version>` says otherwise. The Codex catalogue points at each plugin's `main`
-branch and has no version field to bump; `check.sh` validates its roster, source URL and policy.
+`marketplace=<kind|version>` says otherwise. Both catalogues name each plugin's release tag as the
+source `ref`, and the release moves it with the version — in the Codex catalogue for the plugins that
+ship a Codex manifest. `check.sh` validates the Codex catalogue's roster, source URL, ref and policy.
 A version named outright is measured against the current one for its increment, so
 `spine-toolkit=1.4.0` and `spine-toolkit=minor` reach the same marketplace version — how you spell a
 release never changes where it lands.
@@ -216,9 +217,10 @@ this family keeps a CHANGELOG, `notes/` is the only place these accumulate.
 Before touching anything, a release refuses a repository that is not on `main`, has a dirty tree, or
 sits behind its remote. Then it works in three steps:
 
-1. **Stage** — every plugin's version and `floor_files`, and the marketplace listing, are edited in
-   the working trees. Nothing is committed yet. The version moves in `.claude-plugin/plugin.json`
-   and, for a plugin that ships to Codex too, in `.codex-plugin/plugin.json`.
+1. **Stage** — every plugin's version and `floor_files`, the marketplace listing, and the plugin's
+   source `ref` in both catalogues are edited in the working trees. Nothing is committed yet. The
+   version moves in `.claude-plugin/plugin.json` and, for a plugin that ships to Codex too, in
+   `.codex-plugin/plugin.json`.
 2. **Verify** — each plugin's own `verify` runs on its staged tree, so what passes is the tree that
    gets tagged. A plugin whose tree a green full run, or a `verified` run chained to one, stamped runs its `verify_touched` on the
    rewritten files instead; the `verified:` block, printed before staging and in a dry run, says
