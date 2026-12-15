@@ -200,7 +200,8 @@ stage() { STAGED="$STAGED$1	$2
 abort() {
   while IFS=$'\t' read -r d f; do
     [ -n "$d" ] || continue
-    git -C "$d" checkout --quiet -- "$f"
+    # Under `set -e` a failed restore would exit here, before the message saying why.
+    git -C "$d" checkout --quiet -- "$f" || echo "warning: could not restore $f in $d" >&2
   done <<<"$STAGED"
   die "$* — every staged edit was reverted, nothing was committed"
 }
@@ -227,6 +228,7 @@ while IFS=$'\t' read -r name dir from to kind n; do
   "$OPS_ROOT/scripts/set-version.py" "$(manifest)" "$to" --plugin "$name" || abort "marketplace: could not list $name at $to"
   "$OPS_ROOT/scripts/set-version.py" "$(manifest)" "$to" --ref "$name" || abort "marketplace: could not point $name at $to"
   if [ -f "$dir/.codex-plugin/plugin.json" ]; then
+    [ -f "$(codex_manifest)" ] || abort "marketplace: $name ships a Codex manifest, but there is no Codex catalogue at $(codex_manifest)"
     if [ "$CODEX_STAGED" -eq 0 ]; then stage "$mp" .agents/plugins/marketplace.json; CODEX_STAGED=1; fi
     "$OPS_ROOT/scripts/set-version.py" "$(codex_manifest)" "$to" --ref "$name" \
       || abort "marketplace: could not point $name at $to in the Codex catalogue"

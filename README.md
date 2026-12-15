@@ -43,9 +43,9 @@ itself**. Which plugins exist is not written here — it is read from the market
 `.claude-plugin/marketplace.json`. The Codex catalogue at `.agents/plugins/marketplace.json` is a
 checked projection of that roster: exactly the plugins that ship a `.codex-plugin/plugin.json`,
 each pointing at its Git repository. Both catalogues name each plugin's release tag as the source
-`ref`, so users install what a release tagged, never `main`. `check.sh` holds that projection equal
-to the checkouts, so it cannot become a second independent roster, and both catalogues' refs equal to
-the versions.
+`ref`, so users install what a release tagged, never `main`. `check.sh` holds the projection equal
+to the checkouts, so it cannot become a second independent roster, and holds every `ref` in both
+catalogues equal to the plugin's version.
 
 The rules for running tests while working on these repositories are `WORKSPACE.md`. A Claude Code
 session started in `spine/` loads them through `spine/CLAUDE.md`, a Codex session through
@@ -152,11 +152,13 @@ leaves every repository as it was, and that a push publishes release tags and no
 Two files under `scripts/` are not commands:
 
 - `lib.sh` — sourced by all four: the config, the roster, semver, the git guards. Never executed.
-- `set-version.py` — rewrites `"version"` lines, and catalogue `"ref"` values, in place. A `jq` round-trip would reformat these
-  manifests, and a release diff has to show the changed lines rather than a reflow. Called by
-  `release.sh`; usable alone as `set-version.py FILE 1.4.0 [--plugin NAME | --floor NAME | --ref NAME]`,
-  where `--floor` moves every quoted `"name": NAME, "version": ">=…"` to `>=1.4.0 <2`, and `--ref`
-  moves the `"ref"` in that plugin's catalogue `source` to `1.4.0`.
+- `set-version.py` — rewrites `"version"` lines, and catalogue `"ref"` values, in place. A `jq`
+  round-trip would reformat these manifests, and a release diff has to show the changed lines rather
+  than a reflow; the edited file is checked as JSON, so an edit that lands outside its entry is
+  refused unwritten. Called by `release.sh`; usable alone as
+  `set-version.py FILE 1.4.0 [--plugin NAME | --floor NAME | --ref NAME]`, where `--floor` moves
+  every quoted `"name": NAME, "version": ">=…"` to `>=1.4.0 <2`, and `--ref` moves the `"ref"` in
+  that plugin's catalogue `source` to `1.4.0`.
 
 ## repos.json
 
@@ -204,7 +206,8 @@ The marketplace is never released alone and never skipped: any plugin bump rewri
 listing, so it goes along at the highest increment of the release unless
 `marketplace=<kind|version>` says otherwise. Both catalogues name each plugin's release tag as the
 source `ref`, and the release moves it with the version — in the Codex catalogue for the plugins that
-ship a Codex manifest. `check.sh` validates the Codex catalogue's roster, source URL, ref and policy.
+ship a Codex manifest. `check.sh` validates both catalogues: the Codex roster, source URL and policy,
+and every `ref` in both.
 A version named outright is measured against the current one for its increment, so
 `spine-toolkit=1.4.0` and `spine-toolkit=minor` reach the same marketplace version — how you spell a
 release never changes where it lands.
@@ -233,7 +236,8 @@ version before the bump tests something else.
 
 Pushing is separate. A tag on the remote is not withdrawn quietly, which is also why `push.sh` sends
 only release tags — a version whose commit is `chore: release <version>` on `main` — and every one
-origin lacks, so releases cut between two pushes are not left behind. Any other local tag stays local. It pushes plugin repositories
-before the marketplace, so the tags both catalogues name are on origin before the catalogues are; and
-before sending anything it refuses a catalogue entry with no `ref`, or whose `ref` is neither on origin
-nor among the tags this push sends.
+origin lacks, so releases cut between two pushes are not left behind. Any other local tag stays
+local. It pushes plugin repositories before the marketplace, so the tags both catalogues name are on
+origin before the catalogues are; and before sending anything it refuses a catalogue entry with no
+`ref`, or whose `ref` is neither on origin nor among the tags this push sends. A plugin whose origin
+it cannot reach is refused under that name, not as a missing tag.

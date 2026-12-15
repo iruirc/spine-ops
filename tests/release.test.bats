@@ -408,6 +408,19 @@ give_origins() {
   run "$W/ops/scripts/push.sh"
   [ "$status" -ne 0 ]
   [[ "$output" == *"Codex catalogue points core at 7.7.7"* ]] || { echo "$output"; return 1; }
+  [ "$(git -C "$W/market.git" rev-parse main)" != "$(git -C "$W/market" rev-parse main)" ]
+}
+
+# The pass above proves nothing on its own: this is the same dry run with a ref
+# the guard has to reject, so the dry run is shown to look at the refs at all.
+@test "a dry run refuses a catalogue ref nobody has" {
+  give_origins
+  "$W/ops/scripts/set-version.py" "$W/market/.claude-plugin/marketplace.json" 7.7.7 --ref core
+  commit_all "$W/market"
+
+  run "$W/ops/scripts/push.sh" --dry-run
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Claude catalogue points core at 7.7.7"* ]] || { echo "$output"; return 1; }
 }
 
 @test "a catalogue entry with no ref stops the push: it would install from main" {
@@ -419,4 +432,28 @@ give_origins() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"Claude catalogue gives core no ref"* ]] || { echo "$output"; return 1; }
   [ "$(git -C "$W/market.git" rev-parse main)" != "$(git -C "$W/market" rev-parse main)" ]
+}
+
+@test "a plugin that ships to Codex with no Codex catalogue stops the release with a reason" {
+  mkdir -p "$W/core/.codex-plugin"
+  printf '{\n  "name": "core",\n  "version": "1.0.0"\n}\n' > "$W/core/.codex-plugin/plugin.json"
+  commit_all "$W/core"
+
+  run "$W/ops/scripts/release.sh" core=minor
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"core ships a Codex manifest, but there is no Codex catalogue"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"every staged edit was reverted"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"Traceback"* ]] || { echo "$output"; return 1; }
+  [ -z "$(git -C "$W/core" status --porcelain)" ]
+  [ -z "$(git -C "$W/market" status --porcelain)" ]
+}
+
+@test "an unreachable origin is named as the reason, not as a missing tag" {
+  give_origins
+  git -C "$W/core" remote set-url origin "$W/nowhere.git"
+
+  run "$W/ops/scripts/push.sh" --dry-run
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"cannot reach the origin of core"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"neither origin nor this push has"* ]] || { echo "$output"; return 1; }
 }

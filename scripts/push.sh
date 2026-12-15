@@ -35,11 +35,16 @@ pending_tags() {
 # be on the plugin's origin already or among the release tags this push sends.
 # An entry with no ref at all would follow the default branch, and is refused too.
 catalog_ref_errors() {
-  local n dir br have file label ref fail=0
+  local n dir br remote have file label ref fail=0
   while IFS= read -r n; do
     dir="$(checkout_path "$n")"
     br="$(current_branch "$dir")"
-    have="$(git -C "$dir" ls-remote --tags origin 2>/dev/null | sed 's#.*refs/tags/##; s#\^{}$##'; pending_tags "$dir" "$br")"
+    # Unreachable, origin has no tags to compare with: say that, not that a tag is missing.
+    if ! remote="$(git -C "$dir" ls-remote --tags origin 2>/dev/null)"; then
+      echo "cannot reach the origin of $n to check the tags the catalogues name"
+      fail=1; continue
+    fi
+    have="$(sed 's#.*refs/tags/##; s#\^{}$##' <<<"$remote"; pending_tags "$dir" "$br")"
     for file in "$(manifest)" "$(codex_manifest)"; do
       [ -f "$file" ] || continue
       label="Claude catalogue"; [ "$file" = "$(manifest)" ] || label="Codex catalogue"
