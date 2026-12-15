@@ -40,7 +40,8 @@ setup() {
   "plugins": [
     {
       "name": "core",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "source": { "source": "github", "repo": "example/core", "ref": "1.0.0" }
     }
   ]
 }
