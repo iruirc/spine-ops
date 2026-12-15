@@ -133,3 +133,84 @@ MD
   [ "$status" -ne 0 ]
   [ "$(cat "$FLOORS")" = "$before" ]
 }
+
+# A catalogue entry names the tag a client installs as `"ref"` in its source:
+# one line in the Claude catalogue, its own line in the Codex one.
+write_catalog() {
+  CATALOG="$WORK/catalog.json"
+  cat > "$CATALOG" <<'JSON'
+{
+  "name": "test",
+  "plugins": [
+    {
+      "name": "alpha",
+      "version": "1.1.0",
+      "source": { "source": "github", "repo": "x/alpha", "ref": "1.1.0" },
+      "category": "development"
+    },
+    {
+      "name": "beta",
+      "source": {
+        "source": "url",
+        "url": "https://example.invalid/beta.git",
+        "ref": "main"
+      }
+    },
+    {
+      "name": "gamma",
+      "source": { "source": "github", "repo": "x/gamma" }
+    },
+    {
+      "name": "delta",
+      "source": { "source": "github", "repo": "x/delta", "ref": "4.0.0" }
+    }
+  ]
+}
+JSON
+}
+
+@test "a ref inside a one-line source object changes and nothing else on the line" {
+  write_catalog
+  before="$(cat "$CATALOG")"
+  "$SET" "$CATALOG" 1.2.0 --ref alpha
+  grep -qF '      "source": { "source": "github", "repo": "x/alpha", "ref": "1.2.0" },' "$CATALOG"
+  [ "$(diff <(printf '%s\n' "$before") "$CATALOG" | grep -c '^>')" -eq 1 ]
+  [ "$(jq -r '.plugins[0].version' "$CATALOG")" = "1.1.0" ]
+}
+
+@test "a ref on its own line in a multi-line source is reached by plugin name" {
+  write_catalog
+  "$SET" "$CATALOG" 2.0.0 --ref beta
+  [ "$(jq -r '.plugins[] | select(.name=="beta") | .source.ref' "$CATALOG")" = "2.0.0" ]
+  [ "$(jq -r '.plugins[] | select(.name=="alpha") | .source.ref' "$CATALOG")" = "1.1.0" ]
+}
+
+@test "an entry with no ref is refused rather than editing the next one" {
+  write_catalog
+  before="$(cat "$CATALOG")"
+  run "$SET" "$CATALOG" 9.9.9 --ref gamma
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no ref found in the entry for 'gamma'"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$CATALOG")" = "$before" ]
+}
+
+@test "setting the ref it already carries is refused" {
+  write_catalog
+  run "$SET" "$CATALOG" 1.1.0 --ref alpha
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"already at 1.1.0"* ]] || { echo "$output"; return 1; }
+}
+
+@test "a ref for a plugin the catalogue does not list is refused" {
+  write_catalog
+  before="$(cat "$CATALOG")"
+  run "$SET" "$CATALOG" 1.0.0 --ref omega
+  [ "$status" -eq 1 ]
+  [ "$(cat "$CATALOG")" = "$before" ]
+}
+
+@test "--ref with --plugin is a usage error" {
+  write_catalog
+  run "$SET" "$CATALOG" 1.2.0 --ref alpha --plugin alpha
+  [ "$status" -eq 2 ]
+}

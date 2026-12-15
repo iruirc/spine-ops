@@ -8,12 +8,14 @@ diff has to show one changed line, not a reformat.
   set-version.py FILE NEW                 # the top-level "version"
   set-version.py FILE NEW --plugin NAME   # the "version" inside that plugin's entry
   set-version.py FILE NEW --floor NAME    # every quoted `"name": NAME, "version": ">=…"` floor
+  set-version.py FILE NEW --ref NAME      # the "ref" in that plugin's catalogue source
 """
 import re
 import sys
 
 VERSION_LINE = re.compile(r'^(\s*"version"\s*:\s*")([^"]*)(".*)$')
 NAME_LINE = re.compile(r'^\s*"name"\s*:')
+REF = re.compile(r'("ref"\s*:\s*")([^"]*)(")')
 
 
 def take(args, flag):
@@ -23,6 +25,34 @@ def take(args, flag):
     value = args[i + 1]
     del args[i:i + 2]
     return value
+
+
+def entry_start(lines, name):
+    """Index of the line after the entry's own "name" line, or -1."""
+    marker = re.compile(r'^\s*"name"\s*:\s*"%s"' % re.escape(name))
+    return next((i + 1 for i, l in enumerate(lines) if marker.match(l)), -1)
+
+
+def set_ref(path, lines, name, new):
+    start = entry_start(lines, name)
+    if start <= 0:
+        print("error: no plugin entry named %r in %s" % (name, path), file=sys.stderr)
+        return 1
+    for i in range(start, len(lines)):
+        # The next entry's name ends this one: past it, a ref belongs to someone else.
+        if NAME_LINE.match(lines[i]):
+            break
+        m = REF.search(lines[i])
+        if m:
+            if m.group(2) == new:
+                print("error: %s is already at %s" % (path, new), file=sys.stderr)
+                return 1
+            lines[i] = lines[i][:m.start(2)] + new + lines[i][m.end(2):]
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.writelines(lines)
+            return 0
+    print("error: no ref found in the entry for %r in %s" % (name, path), file=sys.stderr)
+    return 1
 
 
 def set_floors(path, lines, name, new):
@@ -49,7 +79,8 @@ def main() -> int:
     args = sys.argv[1:]
     plugin = take(args, "--plugin")
     floor = take(args, "--floor")
-    if len(args) != 2 or (plugin is not None and floor is not None):
+    ref = take(args, "--ref")
+    if len(args) != 2 or sum(x is not None for x in (plugin, floor, ref)) > 1:
         print(__doc__, file=sys.stderr)
         return 2
     path, new = args
@@ -59,12 +90,13 @@ def main() -> int:
 
     if floor is not None:
         return set_floors(path, lines, floor, new)
+    if ref is not None:
+        return set_ref(path, lines, ref, new)
 
     start = 0
     if plugin is not None:
-        marker = re.compile(r'^\s*"name"\s*:\s*"%s"' % re.escape(plugin))
-        start = next((i + 1 for i, l in enumerate(lines) if marker.match(l)), -1)
-        if start == 0 or start == -1:
+        start = entry_start(lines, plugin)
+        if start <= 0:
             print("error: no plugin entry named %r in %s" % (plugin, path), file=sys.stderr)
             return 1
 

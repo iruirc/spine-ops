@@ -150,10 +150,11 @@ leaves every repository as it was, and that a push publishes release tags and no
 Two files under `scripts/` are not commands:
 
 - `lib.sh` — sourced by all four: the config, the roster, semver, the git guards. Never executed.
-- `set-version.py` — rewrites `"version"` lines in place. A `jq` round-trip would reformat these
+- `set-version.py` — rewrites `"version"` lines, and catalogue `"ref"` values, in place. A `jq` round-trip would reformat these
   manifests, and a release diff has to show the changed lines rather than a reflow. Called by
-  `release.sh`; usable alone as `set-version.py FILE 1.4.0 [--plugin NAME | --floor NAME]`, where
-  `--floor` moves every quoted `"name": NAME, "version": ">=…"` to `>=1.4.0 <2`.
+  `release.sh`; usable alone as `set-version.py FILE 1.4.0 [--plugin NAME | --floor NAME | --ref NAME]`,
+  where `--floor` moves every quoted `"name": NAME, "version": ">=…"` to `>=1.4.0 <2`, and `--ref`
+  moves the `"ref"` in that plugin's catalogue `source` to `1.4.0`.
 
 ## repos.json
 
