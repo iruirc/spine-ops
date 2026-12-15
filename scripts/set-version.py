@@ -10,6 +10,8 @@ diff has to show one changed line, not a reformat.
   set-version.py FILE NEW --floor NAME    # every quoted `"name": NAME, "version": ">=…"` floor
   set-version.py FILE NEW --ref NAME      # the "ref" in that plugin's catalogue source
 """
+import copy
+import json
 import re
 import sys
 
@@ -25,6 +27,42 @@ def take(args, flag):
     value = args[i + 1]
     del args[i:i + 2]
     return value
+
+
+def expected_after(text, plugin, key, new):
+    """The document the edit must produce, or None when it has no such field.
+
+    The line walk finds an entry by its "name" line and stops at the next one,
+    which is only right while "name" comes first. Comparing the parsed result
+    against this catches an edit that landed anywhere else.
+    """
+    doc = copy.deepcopy(json.loads(text))
+    if plugin is None:
+        target = doc
+    else:
+        entries = [e for e in doc.get("plugins", []) if isinstance(e, dict) and e.get("name") == plugin]
+        if len(entries) != 1:
+            return None
+        target = entries[0]
+    if key == "ref":
+        target = target.get("source")
+        if not isinstance(target, dict):
+            return None
+    if key not in target:
+        return None
+    target[key] = new
+    return doc
+
+
+def write_checked(path, before, lines, plugin, key, new):
+    after = "".join(lines)
+    if json.loads(after) != expected_after(before, plugin, key, new):
+        where = "the entry for %r" % plugin if plugin is not None else "the top level"
+        print("error: the edit did not land in %s of %s — nothing was written" % (where, path), file=sys.stderr)
+        return 1
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(after)
+    return 0
 
 
 def entry_start(lines, name):
@@ -47,10 +85,9 @@ def set_ref(path, lines, name, new):
             if m.group(2) == new:
                 print("error: %s is already at %s" % (path, new), file=sys.stderr)
                 return 1
+            before = "".join(lines)
             lines[i] = lines[i][:m.start(2)] + new + lines[i][m.end(2):]
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.writelines(lines)
-            return 0
+            return write_checked(path, before, lines, name, "ref", new)
     print("error: no ref found in the entry for %r in %s" % (name, path), file=sys.stderr)
     return 1
 
@@ -109,10 +146,9 @@ def main() -> int:
             if m.group(2) == new:
                 print("error: %s is already at %s" % (path, new), file=sys.stderr)
                 return 1
+            before = "".join(lines)
             lines[i] = "%s%s%s\n" % (m.group(1), new, m.group(3))
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.writelines(lines)
-            return 0
+            return write_checked(path, before, lines, plugin, "version", new)
 
     where = "the entry for %r in %s" % (plugin, path) if plugin is not None else path
     print("error: no version line found in %s" % where, file=sys.stderr)

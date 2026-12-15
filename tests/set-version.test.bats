@@ -214,3 +214,50 @@ JSON
   run "$SET" "$CATALOG" 1.2.0 --ref alpha --plugin alpha
   [ "$status" -eq 2 ]
 }
+
+# The entry boundary is the next "name" line, which holds only while "name" comes
+# first. An entry written with its name last must not hand its edit to a neighbour.
+@test "a ref edit that would land in another entry is refused, and nothing is written" {
+  CATALOG="$WORK/catalog.json"
+  cat > "$CATALOG" <<'JSON'
+{
+  "plugins": [
+    {
+      "source": { "source": "github", "repo": "x/alpha" },
+      "name": "alpha"
+    },
+    {
+      "source": { "source": "github", "repo": "x/beta", "ref": "2.0.0" },
+      "name": "beta"
+    }
+  ]
+}
+JSON
+  before="$(cat "$CATALOG")"
+  run "$SET" "$CATALOG" 9.9.9 --ref alpha
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"did not land in the entry for 'alpha'"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$CATALOG")" = "$before" ]
+}
+
+@test "a version edit that would land in another entry is refused, and nothing is written" {
+  cat > "$MANIFEST" <<'JSON'
+{
+  "plugins": [
+    {
+      "description": "no version, name last",
+      "name": "alpha"
+    },
+    {
+      "version": "2.0.0",
+      "name": "beta"
+    }
+  ]
+}
+JSON
+  before="$(cat "$MANIFEST")"
+  run "$SET" "$MANIFEST" 9.9.9 --plugin alpha
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"did not land in the entry for 'alpha'"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$MANIFEST")" = "$before" ]
+}
