@@ -30,6 +30,26 @@ pending_tags() {
       done
 }
 
+# Each catalogue names a plugin's release tag as its source ref. Published
+# before the tag is, the catalogue would point users at nothing: every ref must
+# be on the plugin's origin already or among the release tags this push sends.
+catalog_ref_errors() {
+  local n dir br have file label ref fail=0
+  while IFS= read -r n; do
+    dir="$(checkout_path "$n")"
+    br="$(current_branch "$dir")"
+    have="$(git -C "$dir" ls-remote --tags origin 2>/dev/null | sed 's#.*refs/tags/##; s#\^{}$##'; pending_tags "$dir" "$br")"
+    for file in "$(manifest)" "$(codex_manifest)"; do
+      [ -f "$file" ] || continue
+      label="Claude catalogue"; [ "$file" = "$(manifest)" ] || label="Codex catalogue"
+      ref="$(jq -r --arg n "$n" '[.plugins[] | select(.name == $n)][0].source.ref? // ""' "$file")"
+      [ -n "$ref" ] || continue
+      grep -qxF -- "$ref" <<<"$have" || { echo "$label points $n at $ref, which neither origin nor this push has"; fail=1; }
+    done
+  done < <(plugin_names)
+  return "$fail"
+}
+
 send() {
   local label="$1" dir="$2" br ahead pending t
   br="$(current_branch "$dir")"
@@ -94,11 +114,15 @@ preflight() {
   [ "$bad" -eq 0 ] || die "leak-guard stopped the push — nothing was sent"
 }
 preflight
+if ! ref_errors="$(catalog_ref_errors)"; then
+  printf '%s\n' "$ref_errors" | sed 's/^/error: /' >&2
+  die "a catalogue names a tag that would not be on origin — nothing was sent"
+fi
 
 echo "push:"
-# Publish plugin repositories first. The Codex marketplace resolves their
-# Git-backed `main` branches, so the catalogue must never arrive before the
-# plugin commits it exposes.
+# Publish plugin repositories first, so every tag the catalogues name is on
+# origin before the catalogues are. catalog_ref_errors has already checked that
+# each of them is either there or in this push.
 while IFS= read -r n; do
   d="$(checkout_path "$n")"
   send "$n" "$d"

@@ -127,7 +127,8 @@ give_origins() {
   for r in core market ops; do
     git init --quiet --bare -b main "$W/$r.git"
     git -C "$W/$r" remote add origin "$W/$r.git"
-    git -C "$W/$r" push --quiet origin main
+    # Tags too: an origin that holds the releases before this one, as the real ones do.
+    git -C "$W/$r" push --quiet origin main --tags
   done
 }
 
@@ -373,4 +374,38 @@ give_origins() {
   mp="$W/market/.claude-plugin/marketplace.json"
   [ "$(jq -r '.plugins[] | select(.name=="core") | .source.ref' "$mp")" = "1.1.0" ]
   [ "$(jq -r '.plugins[] | select(.name=="edge") | .source.ref' "$mp")" = "1.0.1" ]
+}
+
+@test "a dry run right after a release accepts the catalogue refs it is about to push" {
+  give_origins
+  "$W/ops/scripts/release.sh" core=minor >/dev/null
+
+  run "$W/ops/scripts/push.sh" --dry-run
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "a catalogue ref to a tag nobody has stops the push before anything is sent" {
+  give_origins
+  "$W/ops/scripts/set-version.py" "$W/market/.claude-plugin/marketplace.json" 7.7.7 --ref core
+  commit_all "$W/market"
+  echo more > "$W/core/extra"; commit_all "$W/core"
+
+  run "$W/ops/scripts/push.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Claude catalogue points core at 7.7.7, which neither origin nor this push has"* ]] || { echo "$output"; return 1; }
+  [ "$(git -C "$W/core.git" rev-parse main)" != "$(git -C "$W/core" rev-parse main)" ]
+  [ "$(git -C "$W/market.git" rev-parse main)" != "$(git -C "$W/market" rev-parse main)" ]
+}
+
+@test "a Codex catalogue ref to a tag nobody has stops the push too" {
+  mkdir -p "$W/core/.codex-plugin"
+  printf '{\n  "name": "core",\n  "version": "1.0.0"\n}\n' > "$W/core/.codex-plugin/plugin.json"
+  commit_all "$W/core"; add_codex_catalog
+  give_origins
+  "$W/ops/scripts/set-version.py" "$W/market/.agents/plugins/marketplace.json" 7.7.7 --ref core
+  commit_all "$W/market"
+
+  run "$W/ops/scripts/push.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Codex catalogue points core at 7.7.7"* ]] || { echo "$output"; return 1; }
 }
