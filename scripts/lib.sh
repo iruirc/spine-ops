@@ -65,10 +65,11 @@ plugin_names() { jq -r '.plugins[].name' "$(manifest)"; }
 
 # The Codex catalogue is a projection of the canonical Claude roster: every
 # plugin with a Codex manifest appears exactly once, and no Claude-only plugin
-# appears there. It carries Git sources, not copied versions, so releases never
-# rewrite it; this validator is what prevents the projection from drifting.
+# appears there. It carries Git sources, not copied versions; each source's ref
+# is the plugin's release tag, which release.sh moves. This validator is what
+# prevents the projection from drifting.
 codex_marketplace_errors() {
-  local file expected actual fail=0 n p d repo expected_url
+  local file expected actual fail=0 n p d repo expected_url ref ver
   file="$(codex_manifest)"
   if [ ! -f "$file" ]; then
     echo "Codex marketplace is missing: $file"
@@ -121,7 +122,6 @@ codex_marketplace_errors() {
       ($entries | length) == 1 and
       $entries[0].source.source == "url" and
       $entries[0].source.url == $url and
-      $entries[0].source.ref == "main" and
       $entries[0].policy.installation == "AVAILABLE" and
       $entries[0].policy.authentication == "ON_INSTALL" and
       ($entries[0].category | type == "string" and length > 0)
@@ -129,8 +129,30 @@ codex_marketplace_errors() {
       echo "Codex marketplace entry for '$n' has the wrong Git source or policy"
       fail=1
     fi
+    ref="$(jq -r --arg n "$n" '[.plugins[] | select(.name == $n)][0].source.ref // ""' "$file")"
+    ver="$(jq -r '.version // ""' "$d/.codex-plugin/plugin.json")"
+    if [ "$ref" != "$ver" ]; then
+      echo "Codex marketplace entry for '$n' points at ref '$ref', not its version '$ver'"
+      fail=1
+    fi
   done <<<"$actual"
 
+  return "$fail"
+}
+
+# Each Claude catalogue entry installs its plugin from the release tag, never
+# from the default branch: its source ref is the version it lists. One line per
+# entry that breaks this; exit 1 if there was any.
+claude_ref_errors() {
+  local fail=0 n ref ver
+  # \x1f, not a tab: read folds runs of a whitespace separator, and an empty ref would vanish.
+  while IFS=$'\x1f' read -r n ref ver; do
+    [ -n "$n" ] || continue
+    if [ "$ref" != "$ver" ]; then
+      echo "Claude marketplace entry for '$n' points at ref '$ref', not its version '$ver'"
+      fail=1
+    fi
+  done < <(jq -r '.plugins[] | [.name, (.source.ref? // ""), (.version // "")] | join("\u001f")' "$(manifest)")
   return "$fail"
 }
 

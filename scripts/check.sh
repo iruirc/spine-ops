@@ -49,6 +49,15 @@ while IFS= read -r n; do
   else bad "$n declares $own, its Codex manifest $codex"; fi
 done < <(plugin_names)
 
+# 3c. Each catalogue installs a plugin from its release tag, never from main: the
+#     Claude entry's source ref is the version it lists. 3 ties that version to
+#     plugin.json and 4 to a tag, so the ref names a release that exists.
+if ref_errors="$(claude_ref_errors)"; then
+  good "Claude marketplace installs every plugin from its release tag"
+else
+  while IFS= read -r error; do [ -z "$error" ] || bad "$error"; done <<<"$ref_errors"
+fi
+
 # 4. A declared version with no tag is a release nobody can check out again.
 check_tagged() {
   local label="$1" dir="$2" ver="$3"
@@ -69,7 +78,8 @@ done < <(plugin_names)
 
 # 5b. Codex has its own Git-backed catalogue, but not its own authoritative
 #     roster or version copies. It is the exact projection of plugins that ship
-#     a .codex-plugin manifest, with canonical GitHub sources and install policy.
+#     a .codex-plugin manifest, with canonical GitHub sources, the release tag as
+#     ref, and install policy.
 if codex_errors="$(codex_marketplace_errors)"; then
   good "Codex marketplace matches every plugin that ships a Codex manifest"
 else

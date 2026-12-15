@@ -42,8 +42,10 @@ spine/
 itself**. Which plugins exist is not written here — it is read from the marketplace's own
 `.claude-plugin/marketplace.json`. The Codex catalogue at `.agents/plugins/marketplace.json` is a
 checked projection of that roster: exactly the plugins that ship a `.codex-plugin/plugin.json`,
-each pointing at its Git repository. It carries no copied versions. `check.sh` holds that projection
-equal to the checkouts so it cannot become a second independent roster.
+each pointing at its Git repository. Both catalogues name each plugin's release tag as the source
+`ref`, so users install what a release tagged, never `main`. `check.sh` holds that projection equal
+to the checkouts, so it cannot become a second independent roster, and both catalogues' refs equal to
+the versions.
 
 The rules for running tests while working on these repositories are `WORKSPACE.md`. A Claude Code
 session started in `spine/` loads them through `spine/CLAUDE.md`, a Codex session through

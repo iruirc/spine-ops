@@ -41,7 +41,7 @@ JSON
 teardown() { rm -rf "$W"; }
 
 write_codex_marketplace() {
-  local url="$1"
+  local url="$1" ref="${2:-1.0.0}"
   cat > "$W/market/.agents/plugins/marketplace.json" <<JSON
 {
   "name": "test",
@@ -49,7 +49,7 @@ write_codex_marketplace() {
   "plugins": [
     {
       "name": "platform",
-      "source": { "source": "url", "url": "$url", "ref": "main" },
+      "source": { "source": "url", "url": "$url", "ref": "$ref" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
     }
@@ -79,4 +79,20 @@ JSON
   run codex_marketplace_errors
   [ "$status" -ne 0 ]
   [[ "$output" == *"wrong Git source or policy"* ]] || { echo "$output"; return 1; }
+}
+
+@test "a Codex entry on main is refused: it must name the release tag" {
+  write_codex_marketplace "https://github.com/example/platform.git" main
+
+  run codex_marketplace_errors
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Codex marketplace entry for 'platform' points at ref 'main', not its version '1.0.0'"* ]] || { echo "$output"; return 1; }
+}
+
+@test "a Codex entry on an older tag is refused" {
+  write_codex_marketplace "https://github.com/example/platform.git" 0.9.0
+
+  run codex_marketplace_errors
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"points at ref '0.9.0', not its version '1.0.0'"* ]] || { echo "$output"; return 1; }
 }
