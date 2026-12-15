@@ -8,6 +8,8 @@
                              "verify_touched": "scripts/test-foundation.sh touched" },
     "spine-platform-kotlin": { "path": "../spine-platform-kotlin", "verify": "scripts/test-foundation.sh",
                              "verify_touched": "scripts/test-foundation.sh touched" },
+    "spine-work": { "path": "../spine-work", "verify": "scripts/test-foundation.sh",
+                    "verify_touched": "scripts/test-foundation.sh touched" },
     "spine-driver-mobile":       { "path": "../spine-driver-mobile",       "verify": "../spine-toolkit/scripts/lint-driver-manifest.sh ." },
     "spine-driver-agent-device": { "path": "../spine-driver-agent-device", "verify": "../spine-toolkit/scripts/lint-driver-manifest.sh ." }
   }

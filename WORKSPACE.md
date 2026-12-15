@@ -9,8 +9,8 @@ anything in that repository.
 
 ## Tests
 
-This section is for `spine-toolkit`, `spine-platform-swift` and `spine-platform-kotlin`, the
-repositories with a foundation suite. Elsewhere, run the repository's `verify` entry in
+This section is for `spine-toolkit`, `spine-platform-swift`, `spine-platform-kotlin` and `spine-work`,
+the repositories with a foundation suite. Elsewhere, run the repository's `verify` entry in
 `spine-ops/repos.json`, where it has one; `spine-ops` itself uses `scripts/test.sh`.
 
 Inside a plan, before every commit up to the full suite, run `scripts/test-foundation.sh touched`
@@ -23,8 +23,8 @@ walk whole directories, so that an edit which names none of them does not skip t
 also always runs the tests that read the `spine-toolkit` checkout beside.
 
 Outside a plan, before a commit, run `scripts/test-foundation.sh changed`. It runs the tests that
-name what the branch touched, and the ones marked `# changed: always`. In `spine-toolkit` and
-`spine-platform-kotlin`, `changed --list` prints the choice without running it. In
+name what the branch touched, and the ones marked `# changed: always`. In `spine-toolkit`,
+`spine-platform-kotlin` and `spine-work`, `changed --list` prints the choice without running it. In
 `spine-platform-swift` it follows the map in `tests/foundation/README.md` and has no `--list`.
 
 Run the full suite, `scripts/test-foundation.sh all`, once, at the end of a plan: in each repository
