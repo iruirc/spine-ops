@@ -33,6 +33,7 @@ pending_tags() {
 # Each catalogue names a plugin's release tag as its source ref. Published
 # before the tag is, the catalogue would point users at nothing: every ref must
 # be on the plugin's origin already or among the release tags this push sends.
+# An entry with no ref at all would follow the default branch, and is refused too.
 catalog_ref_errors() {
   local n dir br have file label ref fail=0
   while IFS= read -r n; do
@@ -42,8 +43,11 @@ catalog_ref_errors() {
     for file in "$(manifest)" "$(codex_manifest)"; do
       [ -f "$file" ] || continue
       label="Claude catalogue"; [ "$file" = "$(manifest)" ] || label="Codex catalogue"
-      ref="$(jq -r --arg n "$n" '[.plugins[] | select(.name == $n)][0].source.ref? // ""' "$file")"
-      [ -n "$ref" ] || continue
+      # "-" for a plugin the catalogue does not list: a Claude-only plugin has no Codex entry.
+      ref="$(jq -r --arg n "$n" '[.plugins[] | select(.name == $n)] | if length == 0 then "-" else (.[0].source.ref? // "") end' "$file")"
+      [ "$ref" != "-" ] || continue
+      # No ref follows the default branch: the thing a tag in the catalogue exists to prevent.
+      [ -n "$ref" ] || { echo "$label gives $n no ref, so it would install from the default branch"; fail=1; continue; }
       grep -qxF -- "$ref" <<<"$have" || { echo "$label points $n at $ref, which neither origin nor this push has"; fail=1; }
     done
   done < <(plugin_names)

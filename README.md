@@ -235,5 +235,5 @@ Pushing is separate. A tag on the remote is not withdrawn quietly, which is also
 only release tags — a version whose commit is `chore: release <version>` on `main` — and every one
 origin lacks, so releases cut between two pushes are not left behind. Any other local tag stays local. It pushes plugin repositories
 before the marketplace, so the tags both catalogues name are on origin before the catalogues are; and
-before sending anything it refuses a catalogue whose `ref` is neither on origin nor among the tags this
-push sends.
+before sending anything it refuses a catalogue entry with no `ref`, or whose `ref` is neither on origin
+nor among the tags this push sends.
