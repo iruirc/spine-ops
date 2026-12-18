@@ -1,0 +1,1 @@
+- **Three workspace command files that hid their skills are gone.** The command files named like the `workspace-*` skills loaded one line instead of the skill's instructions. Each skill is still the slash command `/spine-platform-swift:<name>`.

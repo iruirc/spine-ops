@@ -1,0 +1,2 @@
+- **Development only; nothing a project using the plugin sees changes.**
+- **A test fails on any command named like a skill**, so a command file can never again hide the skill of the same name.
