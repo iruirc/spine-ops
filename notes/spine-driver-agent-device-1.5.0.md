@@ -1,0 +1,2 @@
+- a physical iPhone and the Android emulator declare `multi_device`: two physical iPhones on iOS 27.3 and two Android emulators on API 35 passed the same check as the simulator on `agent-device` 0.22.4; a physical Android phone does not declare it yet, because it has not been checked on two phones
+- Procedure: a physical iPhone needs its own signing for the runner the server installs on it, `AGENT_DEVICE_IOS_TEAM_ID` and `AGENT_DEVICE_IOS_BUNDLE_ID` in the environment the agent session starts from; without them the first `open` fails with `No Account for Team`
