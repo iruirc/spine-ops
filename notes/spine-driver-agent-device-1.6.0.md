@@ -1,0 +1,5 @@
+- **The server's background service is declared in a `## Daemons` block.** The leftovers check no longer asks about `daemon.js` and the runner under it. The service is shared by every chat on the machine, so it is never stopped: the run closes its own session by name.
+- Procedure: open the session under the name the orchestrator gives, never `default`; the folder `device status` prints for a session is the shared service's own working folder, not the project of whoever opened it.
+- **An iOS simulator declares `hold`:** a 5-second hold passed on `agent-device` 0.22.4, read off a screen recording. The other surfaces do not declare it yet, because they have not been checked.
+- Procedure: how to read the screen during a hold off a recording, with `record start` as its own call before the `batch`.
+- Needs `spine-toolkit` 2.78.0 or later.

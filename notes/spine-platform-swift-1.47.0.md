@@ -1,0 +1,2 @@
+- **The validator plans a held finger with `hold`.** A press kept at one point for as long as the scenario says is driven when the driver declares `hold`; no other motion stands in for it, a `swipe` that does not move included. What the screen shows during the hold is read off a recording, so that check needs `video` too and is deferred to a person without it.
+- Needs `spine-toolkit` 2.78.0 or later, the release that adds `hold` to the driver vocabulary.

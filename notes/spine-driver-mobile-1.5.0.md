@@ -1,0 +1,2 @@
+- **WebDriverAgent is declared in a `## Daemons` block.** The leftovers check no longer asks about its `xcodebuild` process after every stage that drives an iOS simulator; the orchestrator stops the one this chat's server started, and the next iOS call starts a new one.
+- Needs `spine-toolkit` 2.78.0 or later, the release that reads the block.
