@@ -1,0 +1,3 @@
+- **`swift-init` is a skill, so Codex creates a project from scratch too.** Codex did not see the command file it replaces. In Claude Code it is still `/spine-platform-swift:swift-init` and runs the agent of the same name; Codex follows the same instructions in the main session, where it can ask you questions.
+- **It builds only the project skeleton.** Features a project description mentions are no longer implemented along the way.
+- Carries the `conventions/i18n.md` and `scripts/lint-i18n.sh` of `spine-toolkit` 2.80.0.
