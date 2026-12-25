@@ -1,0 +1,6 @@
+- **A failed Validation can be accepted and repeated with one button.** In `manual`, when the registry of known failures explains a `flaky` test inside the task and its retry was green, or the validator names another way to run the module, the window offers to agree and repeat Validation. Validation stays `FAILED` until the repeat passes. The consent covers the named tests with the same message, this task only, and a commit that changes the code ends it; the registry does not change, and Review sees what was accepted.
+- **A `permanent` registry failure no longer fails a task because the task touches its code.** It is judged by proof: the message matches the entry, and the test passes where the entry says it passes.
+- **A way that could not be run is withdrawn**, and you are told so. When nothing else failed, Validation repeats at once the ordinary way.
+- **The window comes back in a new session** while the code is unchanged, and stays closed once you have gone on past it.
+- **The warning about a badly formed setting line gives the line to write**, word for word, and says which value is in force now.
+- `spine-platform-swift` 1.49.0 and `spine-platform-kotlin` 1.38.0 carry the validator side of this; update them together with the toolkit.

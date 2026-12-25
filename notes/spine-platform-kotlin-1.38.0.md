@@ -1,0 +1,3 @@
+- **The validators judge a known failure inside the task by proof** and report it on its own, so the owner can accept a `flaky` one and repeat Validation.
+- **They can name another way to run a module**, and run the module that way once the owner agrees. When that way cannot be run, `Validation.md` says so.
+- Needs `spine-toolkit` 2.82.0.
