@@ -1,0 +1,4 @@
+- **The validators no longer carry an instruction that sent their output to another stage's file.** A paragraph named `Research.md`, `Plan.md`, `Done.md` and others as the place for it; a validator writes `Validation.md`, and `ManualChecks.md` where checks are left to a person.
+- **`ManualChecks.md` is written in the style of `spine-toolkit:artifact-reader`**, as `swift-validator` already does.
+- The validators say what `profile`, `task_path` and `stack` hold, and why the folder for logs and screenshots is built from `task_path`.
+- The rules shared with `swift-validator` now come from `spine-toolkit`, and `scripts/build-agents.sh` runs its builder. Building needs a `spine-toolkit` checkout of 2.83.1 or later beside this one; using the plugin does not.

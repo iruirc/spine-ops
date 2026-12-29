@@ -1,0 +1,3 @@
+- **`swift-validator` records a crash as a failure type of its own.** `Validation.md` lists it as `crash`, and the digest counts it in `failed_count` and names it after build errors and test failures.
+- The rule for the first line of `Validation.md` refers to `Review.md`, not to another agent.
+- `swift-validator` is now built from `agents-src/validators` and the fragments of `spine-toolkit` by `scripts/build-agents.sh`; edit the sources, not the built file. Building needs a `spine-toolkit` checkout of 2.83.1 or later beside this one; using the plugin does not.
