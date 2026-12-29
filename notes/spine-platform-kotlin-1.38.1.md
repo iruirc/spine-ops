@@ -1,0 +1,4 @@
+- **The validators record an excerpt of the build log, never the whole log**: the path, the result line, the tail and the error lines. `kotlin-jvm-validator` records its test step the same way.
+- `kotlin-server-validator` names the Amper build and test commands, and says where test results are read.
+- `kotlin-ui-validator` says "emulator" instead of "simulator", and no longer names a Maven flag it has no use for.
+- The three validators are now built from `agents-src/validators` by `scripts/build-agents.sh`; edit the sources, not the built files.
