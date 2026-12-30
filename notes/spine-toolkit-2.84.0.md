@@ -1,0 +1,5 @@
+- **A `brief` `ManualChecks.md` explains what the task changed and what is asked of you.** `## Scope` now says what was wrong before, what changed for the user, what to do and where to write the result, and why the rest needs a person.
+- **What the task made new on the screen is explained once**: what it is, where it is and when it is seen. The same goes for a system state the cases depend on, such as a limited permission. What the app already had is not explained.
+- **Each case says how it was and how it must be now**, and a step names whose window it is when windows of the app and of the system take turns.
+- **The fresh reader names every element of the screen the file does not explain**, and the author explains the new ones. This check runs under `[MANUAL_CHECKS_CHECK] = [on]`; it may name more places than before and start the revision more often.
+- The `full` style and the default do not change. A file already written stays as it is until a Validation rewrites it.
